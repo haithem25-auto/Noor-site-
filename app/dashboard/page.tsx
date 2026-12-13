@@ -326,8 +326,17 @@ export default function DashboardPage() {
 
     try {
       setSendingNotif(true);
+
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        alert("تعذر التحقق من جلسة المستخدم، يرجى إعادة تسجيل الدخول.");
+        return;
+      }
+
       const { error } = await supabase.from("notifications").insert([
         {
+          user_id: user.id,
+          role: role || "imam",
           title: notifTitle,
           content: notifContent,
           category: "general",
