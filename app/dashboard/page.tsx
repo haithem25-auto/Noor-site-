@@ -327,16 +327,26 @@ export default function DashboardPage() {
     try {
       setSendingNotif(true);
 
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) {
+      const { data: { session } } = await supabase.auth.getSession();
+      const currentUser = session?.user || (await supabase.auth.getUser()).data.user;
+
+      if (!currentUser) {
         alert("تعذر التحقق من جلسة المستخدم، يرجى إعادة تسجيل الدخول.");
         return;
       }
 
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      const resolvedRole = profileData?.role || role || "imam";
+
       const { error } = await supabase.from("notifications").insert([
         {
-          user_id: user.id,
-          role: role || "imam",
+          user_id: currentUser.id,
+          role: resolvedRole,
           title: notifTitle,
           content: notifContent,
           category: "general",
